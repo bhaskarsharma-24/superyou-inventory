@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SuperYou Inventory</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  --hdr:#008069; --hdr-ink:#ffffff; --wall:#efeae2; --dot:#d9d2c7; --in:#ffffff; --out:#d9fdd3; --ink:#111b21; --muted:#667781;
+  --chip:#ffffff; --chip-ink:#008069; --bar:#f0f2f5; --field:#ffffff; --send:#00a884; --line:#e9edef; --warn:#b4231a; --good:#1f7a4d; --amber:#a15c00;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --hdr:#202c33; --hdr-ink:#e9edef; --wall:#0b141a; --dot:#16222a; --in:#202c33; --out:#005c4b; --ink:#e9edef; --muted:#8696a0;
+  --chip:#202c33; --chip-ink:#00a884; --bar:#202c33; --field:#2a3942; --send:#00a884; --line:#2a3942; --warn:#ff8a80; --good:#7ee2a8; --amber:#ffb74d; color-scheme:dark; } }
+:root[data-theme="dark"]{ --hdr:#202c33; --hdr-ink:#e9edef; --wall:#0b141a; --dot:#16222a; --in:#202c33; --out:#005c4b; --ink:#e9edef; --muted:#8696a0;
+  --chip:#202c33; --chip-ink:#00a884; --bar:#202c33; --field:#2a3942; --send:#00a884; --line:#2a3942; --warn:#ff8a80; --good:#7ee2a8; --amber:#ffb74d; color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--wall);color:var(--ink);font:15px/1.45 "Segoe UI",Helvetica,"Noto Sans",Arial,sans-serif;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hdr)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--hdr);color:var(--hdr-ink);flex:0 0 auto}
+.av{width:40px;height:40px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;font-weight:700;letter-spacing:.5px;flex:0 0 auto}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:16px}
+.who small{display:block;opacity:.85;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:none;border:0;color:inherit;font-size:20px;cursor:pointer;padding:6px;border-radius:50%}
+header button:focus-visible,.chip:focus-visible,#send:focus-visible,#msg:focus-visible,.act:focus-visible{outline:2px solid #25d366;outline-offset:2px}
+main{flex:1 1 auto;overflow-y:auto;padding:14px 4% 8px;background-color:var(--wall);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px}
+.day{margin:6px auto 12px;width:max-content;background:var(--in);color:var(--muted);font-size:12px;padding:4px 10px;border-radius:8px;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.m{max-width:min(560px,88%);margin:4px 0;padding:7px 9px 6px;border-radius:8px;box-shadow:0 1px .5px rgba(0,0,0,.13);position:relative;word-wrap:break-word;white-space:normal}
+.m.bot{background:var(--in);border-top-left-radius:0}
+.m.me{background:var(--out);margin-left:auto;border-top-right-radius:0}
+.m .tx{white-space:pre-wrap}
+.m .meta{display:flex;justify-content:flex-end;gap:12px;align-items:center;margin-top:3px;font-size:11px;color:var(--muted)}
+.act{background:none;border:0;color:var(--chip-ink);font:inherit;font-size:12px;cursor:pointer;padding:2px 0}
+.red{color:var(--warn);font-weight:600}.amb{color:var(--amber);font-weight:600}.grn{color:var(--good);font-weight:600}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:8px 10px 4px;background:var(--wall);flex:0 0 auto;scrollbar-width:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--chip);color:var(--chip-ink);border-radius:18px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+footer{display:flex;gap:8px;align-items:flex-end;padding:8px 10px 10px;background:var(--bar);flex:0 0 auto}
+#msg{flex:1;resize:none;border:0;border-radius:22px;padding:10px 14px;font:inherit;background:var(--field);color:var(--ink);max-height:120px;min-height:42px}
+#send{width:44px;height:44px;border-radius:50%;border:0;background:var(--send);color:#fff;font-size:19px;cursor:pointer;flex:0 0 auto}
+dialog{border:0;border-radius:12px;max-width:520px;width:92%;background:var(--in);color:var(--ink);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 8px;font-size:18px}
+dialog p,dialog li{font-size:14px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+dialog button{border:0;border-radius:18px;padding:8px 14px;font:inherit;cursor:pointer;background:var(--send);color:#fff}
+dialog button.ghost{background:none;color:var(--chip-ink);border:1px solid var(--line)}
+#upStatus{font-size:13px;color:var(--muted);white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#323232;color:#fff;padding:8px 14px;border-radius:18px;font-size:13px;z-index:20}
+#lock{position:fixed;inset:0;z-index:30;background:var(--wall);display:flex;align-items:center;justify-content:center;padding:16px;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px}
+#lock[hidden]{display:none}
+#lock .card{background:var(--in);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:22px 20px;width:100%;max-width:360px;text-align:center}
+#lock .av{margin:0 auto 10px;width:56px;height:56px;font-size:20px}
+#lock h1{font-size:18px;margin:0 0 4px}#lock p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+#lock input[type=password]{width:100%;border:1px solid var(--line);border-radius:22px;padding:11px 14px;font:inherit;background:var(--field);color:var(--ink);text-align:center;letter-spacing:1px}
+#lock label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);margin:10px 0}
+#lock button{width:100%;border:0;border-radius:22px;padding:11px;background:var(--send);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#lock .err{color:var(--warn);font-size:13px;min-height:18px;margin-top:8px}
+#lock button:focus-visible,#lock input:focus-visible{outline:2px solid #25d366;outline-offset:2px}
+#lockBtn{background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:6px;border-radius:50%}
+</style>
+</head>
+<body>
+<div id="lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <form class="card" id="lockForm" autocomplete="off">
+    <div class="av" aria-hidden="true">SY</div>
+    <h1 id="lockTitle">SuperYou Inventory</h1>
+    <p id="lockSub">Enter the team code to see stock</p>
+    <input type="password" id="code" placeholder="Team code" aria-label="Team code" required>
+    <label><input type="checkbox" id="remember" checked> Remember on this phone</label>
+    <button type="submit" id="unlock">Open</button>
+    <div class="err" id="lockErr" role="alert"></div>
+  </form>
+</div>
+<header>
+  <div class="av" aria-hidden="true">SY</div>
+  <div class="who"><b>SuperYou Inventory</b><small id="sub">loading…</small></div>
+  <button id="admBtn" title="Update data" aria-label="Update data" hidden>⟳</button>
+  <button id="lockBtn" title="Lock" aria-label="Lock">🔒</button>
+  <button id="infoBtn" title="About this data" aria-label="About this data">ⓘ</button>
+</header>
+<main id="chat" aria-live="polite"></main>
+<div id="chips" role="list"></div>
+<footer>
+  <textarea id="msg" rows="1" placeholder="Ask about stock, DOI, expiry, demand…" aria-label="Your question"></textarea>
+  <button id="send" aria-label="Send">➤</button>
+</footer>
+<dialog id="info">
+  <h2>About</h2>
+  <div id="infoBody"></div>
+  <div class="row"><button class="ghost" id="clr">Clear chat</button><button id="infoClose">Close</button></div>
+</dialog>
+<dialog id="adm">
+  <h2>Update today’s data</h2>
+  <p>Upload the Daily Inventory View file <b>after</b> you have pasted today’s exports, opened it in Excel and saved it (so the numbers are calculated). Everyone using this chat will see the new data.</p>
+  <input type="file" id="file" accept=".xlsx">
+  <p id="upStatus"></p>
+  <div class="row"><button class="ghost" id="admClose">Cancel</button><button id="pub" disabled>Publish to team</button></div>
+</dialog>
+<script src="data-source.js"></script>
+<script>/* live data: latest encrypted file from SY_DATA_URL (GitHub Pages); if that fails, the copy next to this page */
+window.syFallback=function(){var s=document.createElement('script');s.src='inventory-data.js?t='+Date.now();document.head.appendChild(s);};
+(function(){var u=window.SY_DATA_URL;document.write(u?'<script src="'+u+'?t='+Date.now()+'" onerror="syFallback()"><\/script>':'<script src="inventory-data.js?t='+Date.now()+'"><\/script>');})();</script>
+
+<script>
+function startApp(EMB){
+'use strict';
+let S = EMB, IDX = null, source = 'daily file uploaded by the inventory team';
+const SAVED_COGS = {}; (EMB.skus||[]).forEach(x=>{ if(x[4]) SAVED_COGS[x[0]]=x[4]; });
+const WH = ['Bangalore','Haryana','Mumbai','Kolkata'];
+const FACW = {BLR_HOSKOTE:0,HAR_TAJNAGAR:1,MUM_SHREE_VASU:2,MUM_BHIWANDI:2,KOL_DHULOGORI:3};
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('en-IN');
+const N = v => nf.format(Math.round(v||0));
+const D1 = v => (v==null||!isFinite(v)) ? '–' : (v>=100 ? N(v) : (Math.round(v*10)/10).toString());
+const L = v => { if(Math.abs(v||0)<100000) return '₹'+nf.format(Math.round(v||0)); const l=(v||0)/100000; return '₹'+(l>=10?nf.format(Math.round(l)):(Math.round(l*10)/10).toString())+' L'; };
+const R = v => '₹'+nf.format(Math.round(v||0));
+const fmtDate = iso => { if(!iso) return ''; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}).replace(/ /g,'-'); };
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOWDOI=15, CRIT=7, EXC=90, MINDRR=5, TREND=0.2;
+const chg=(b)=> (b[2]>0) ? (b[3]-b[2])/b[2] : null;
+const pct=v=> (v>0?'+':'')+Math.round(v*100)+'%';
+function trendTag(b){ const c=chg(b); if(c==null) return (b[3]>0?'🟢 new demand':''); if(c>=TREND) return '🟢 ▲ '+pct(c); if(c<=-TREND) return '🔴 ▼ '+pct(c); return '🟡 '+pct(c); }
+
+const SYN={sms:'super masala',sco:'sour cream onion',ctm:'cheese tomato',pdn:'pudina',ndl:'noodle',chi:'chilli',piz:'pizza',ach:'achari',csy:'cheesy',stb:'strawberry',cho:'chocolate',chs:'cheese',cpb:'peanut butter',cff:'coffee',ccr:'cookies cream',ntc:'nutty',hzl:'hazelnut',mng:'mango',orn:'orange',ass:'assorted',van:'vanilla',unf:'unflavoured',ksb:'kesar badam',lmn:'lemon',wbm:'minis',wfb:'wafer',chp:'chips',puf:'puffs',yst:'yeast protein',crt:'creatine'};
+const ALIAS={masala:'masala',minis:'minis',mini:'minis',wafers:'wafer',chip:'chips',puff:'puffs',protein:'protein',yeast:'yeast',creatine:'creatine',choco:'chocolate',choc:'chocolate',cookie:'cookies',sourcream:'sour'};
+const WHW={bangalore:0,bengaluru:0,blr:0,hoskote:0,haryana:1,har:1,ncr:1,delhi:1,gurgaon:1,gurugram:1,tajnagar:1,taoru:1,mumbai:2,mum:2,bombay:2,bhiwandi:2,kolkata:3,kol:3,calcutta:3,bengal:3};
+const STOP=new Set('what whats is are the of in for how much many stock stocks inventory doi drr show me give tell status level levels days day cover coverage at on today current currently and please with our we have by wh warehouse warehouses value worth transit intransit sit expiry expiring near shelf life liquidation liquidate list all any which top low lowest high highest out oos stockout stockouts critical urgent excess overstock action actions plan transfer transfers move demand sales rate run per summary overview total sku skus product products units unit qty quantity left available there do does need about can you i to a an my is it its from vs than more less within under over below above lakh lakhs rs inr rupees cost cogs only just specific detail details full b2c d2c b2b btb section sections ecom ka ki ke hai kitna kitne kya mein me sabse'.split(' '));
+function norm(q){ return q.toLowerCase().replace(/[’']/g,'').replace(/sour cream/g,'sourcream').replace(/[^a-z0-9\-\s]/g,' ').replace(/\s+/g,' ').trim(); }
+function toks(s){ return norm(s).split(/[\s\-]+/).filter(Boolean); }
+
+function build(){
+  const fams=S.fams.map(f=>({code:f[0],name:f[1],grp:f[2],nvar:f[3],net:f[4],wh:f[5],ne:f[6],val:f[7],ival:f[8],skus:[]}));
+  const byF={}; fams.forEach(f=>byF[f.code]=f);
+  const skus=S.skus.map(s=>({code:s[0],name:s[1],grp:s[2],fam:s[3],cogs:s[4],net:s[5],wh:s[6],ne:s[7]}));
+  skus.forEach(s=>{ (byF[s.fam]||{skus:[]}).skus.push(s); });
+  const tokset=f=>{ const t=new Set(); toks(f.name+' '+f.grp).forEach(x=>t.add(x)); f.code.toLowerCase().split('-').forEach(x=>{t.add(x); if(SYN[x]) toks(SYN[x]).forEach(y=>t.add(y));}); return t; };
+  fams.forEach(f=>{ f.t=tokset(f); f.skus.forEach(s=>s.code.toLowerCase().split('-').forEach(x=>f.t.add(x))); });
+  const shelf=S.shelf.map(r=>({sku:r[0],name:r[1],grp:r[2],fac:r[3],b:r.slice(4,9),g:r.slice(9,12),e25:r[12],e2550:r[13],cross:r[14],drr:r[15],cogs:r[16]}));
+  const fOfSku={}; skus.forEach(s=>fOfSku[s.code]=s.fam);
+  const secs=(S.secs||[]).map(r=>({sku:r[0],fac:r[1],c:r[2],cf:r[3],b:r[4],bf:r[5],o:r[6]}));
+  IDX={fams,byF,skus,shelf,fOfSku,secs};
+}
+function findWh(q){ const t=toks(q); for(const w of t){ if(w in WHW) return WHW[w]; } return null; }
+function contentTokens(q){ return toks(q).filter(w=>!(w in WHW) && !STOP.has(w) && w.length>1).map(w=>ALIAS[w]||w).flatMap(w=>w==='sourcream'?['sour','cream']:[w]); }
+function matchFams(q){
+  const qn=q.toUpperCase();
+  const exact=IDX.skus.filter(s=>qn.includes(s.code)).sort((a,b)=>b.code.length-a.code.length)[0];
+  if(exact) return {sku:exact,fams:[IDX.byF[exact.fam]].filter(Boolean)};
+  const ct=contentTokens(q); if(!ct.length) return null;
+  let best=0, out=[];
+  for(const f of IDX.fams){
+    let sc=0; for(const w of ct){ if(f.t.has(w)) sc+=1; else if(w.length>=4 && [...f.t].some(x=>x.startsWith(w)||w.startsWith(x)&&x.length>=4)) sc+=0.8; }
+    if(sc>best){best=sc;out=[f];} else if(sc===best&&sc>0) out.push(f);
+  }
+  if(best<Math.min(1,ct.length) || best < ct.length*0.5) return null;
+  out.sort((a,b)=>(b.net[2]||0)-(a.net[2]||0));
+  return {fams:out};
+}
+const blkOf=(x,w)=> w==null? x.net : x.wh[w];
+function doiTag(d){ if(d==null) return '–'; if(d<CRIT) return '🔴 '+D1(d)+' d'; if(d<LOWDOI) return '🟠 '+D1(d)+' d'; if(d>EXC) return '🔵 '+D1(d)+' d'; return '🟢 '+D1(d)+' d'; }
+
+function famCard(f,w){
+  const L1=[]; const n=f.net;
+  L1.push('**'+f.name+'**'+(f.nvar>1?'  ('+f.nvar+' MRP codes)':''));
+  if(w==null){
+    L1.push('Network: SOH **'+N(n[0])+'** · In-transit '+N(n[1])+' · DRR '+D1(n[2])+'/day (7d '+D1(n[3])+' '+trendTag(n)+') · DOI '+doiTag(n[4]));
+    WH.forEach((nm,i)=>{ const b=f.wh[i]; if(b[0]||b[1]||b[2]) L1.push('• '+nm+': SOH '+N(b[0])+(b[1]?' + IT '+N(b[1]):'')+' · DRR '+D1(b[2])+' · DOI '+doiTag(b[4])); });
+  } else {
+    const b=f.wh[w]; L1.push(WH[w]+': SOH **'+N(b[0])+'** · In-transit '+N(b[1])+' · DRR '+D1(b[2])+'/day (7d '+D1(b[3])+' '+trendTag(b)+') · DOI '+doiTag(b[4]));
+    L1.push('Network DOI '+doiTag(n[4]));
+  }
+  if(f.nvar>1 && f.skus.length>1){ L1.push('By code:'); f.skus.forEach(s=>{ const b=blkOf(s,w); L1.push('  – '+s.code+': SOH '+N(b[0])+' · DRR '+D1(b[2])+' · DOI '+D1(b[4])); }); }
+  if(f.ne) L1.push('Near-expiry (sellable, expired or <25% SL): '+N(f.ne)+' units');
+  const v = w==null ? (f.val||0) : f.skus.reduce((a,s)=>a+(s.wh[w][0]||0)*(s.cogs||0),0);
+
+  const sh=IDX.shelf.filter(r=>IDX.fOfSku[r.sku]===f.code && (w==null||FACW[r.fac]===w) && (r.b[0]+r.b[1]+r.b[2]>0));
+  const sr=secRows(f.skus.map(s=>s.code),w).filter(r=>r.c>0); if(sr.length){ L1.push('B2C section (good stock):'); sr.sort((a,b)=>b.c-a.c).forEach(r=>L1.push('  – '+(f.skus.length>1?r.sku+' @ ':'')+facName(r.fac)+': '+N(r.c))); }
+  if(sh.length){ L1.push('Shelf life (all stock, free + allocated):'); sh.forEach(r=>L1.push('  – '+r.fac+': Expired '+N(r.b[0])+' · <25% '+N(r.b[1])+' · 25–50% '+N(r.b[2]))); }
+  return L1.join('\n');
+}
+
+const FACN={BLR_HOSKOTE:'Bangalore',HAR_TAJNAGAR:'Haryana',MUM_SHREE_VASU:'Mumbai (Shree Vasu)',MUM_BHIWANDI:'Mumbai (Bhiwandi)',KOL_DHULOGORI:'Kolkata',HAR_TAORU:'Haryana (Taoru)'};
+const facName=f=>FACN[f]||f;
+function secRows(codes,w){ const set=new Set(codes); return IDX.secs.filter(r=>set.has(r.sku)&&(w==null||FACW[r.fac]===w)&&(r.c||r.b||r.o)); }
+function secLines(rows,showSku){ const T=[]; rows.sort((a,b)=>(b.c-a.c)||(b.b-a.b)).forEach(r=>T.push('  – '+(showSku?r.sku+' @ ':'')+facName(r.fac)+': B2C **'+N(r.c)+'**'+(r.c&&r.cf!==r.c?' (free '+N(r.cf)+')':'')+' · B2B '+N(r.b)+(r.o?' · other '+N(r.o):''))); return T; }
+function secCard(name,codes,w,mode){
+  mode=mode||'all';
+  if(mode!=='all'){ const k=mode==='c'?'c':'b', kf=mode==='c'?'cf':'bf', lab=mode==='c'?'B2C':'B2B';
+    const rr=secRows(codes,w).filter(r=>r[k]>0).sort((a,b)=>b[k]-a[k]);
+    const T=['**'+name+'** – '+lab+' section stock, '+scope(w)];
+    if(!rr.length){ T.push('None in the '+lab+' section here.'); return T.join('\n'); }
+    T.push('Total **'+N(rr.reduce((a,r)=>a+r[k],0))+'** units');
+    rr.forEach(r=>T.push('• '+facName(r.fac)+(codes.length>1?' · '+r.sku:'')+': **'+N(r[k])+'**'+(r[kf]!==r[k]?' (free '+N(r[kf])+')':'')));
+    return T.join('\n'); }
+  const rows=secRows(codes,w); const T=['**'+name+'** – stock by section, '+scope(w)+' (good stock, shelf report)'];
+  if(!rows.length){ T.push('No stock in any section here.'); return T.join('\n'); }
+  const c=rows.reduce((a,r)=>a+r.c,0), b=rows.reduce((a,r)=>a+r.b,0), o=rows.reduce((a,r)=>a+r.o,0);
+  T.push('Total: B2C **'+N(c)+'** · B2B '+N(b)+(o?' · other (MKT etc.) '+N(o):''));
+  T.push(...secLines(rows,codes.length>1));
+  return T.join('\n'); }
+function aSection(w){
+  const rows=IDX.secs.filter(r=>(w==null||FACW[r.fac]===w)&&r.c>0);
+  if(!rows.length) return 'No stock in the B2C section in '+scope(w)+'.';
+  const byFac={}; rows.forEach(r=>{byFac[r.fac]=(byFac[r.fac]||0)+r.c;});
+  const bySku={}; rows.forEach(r=>{ const s=bySku[r.sku]||(bySku[r.sku]={sku:r.sku,c:0}); s.c+=r.c; });
+  const nm=c=>{ const s=IDX.skus.find(x=>x.code===c); return s?s.name:c; };
+  const T=['**B2C section stock – '+scope(w)+'** (good stock, shelf report)','Total **'+N(rows.reduce((a,r)=>a+r.c,0))+'** units'];
+  Object.entries(byFac).sort((a,b)=>b[1]-a[1]).forEach(([f,q])=>T.push('• '+facName(f)+': '+N(q)));
+  T.push('Top SKUs:'); T.push(list(Object.values(bySku).sort((a,b)=>b.c-a.c),x=>nm(x.sku)+' ('+x.sku+') – '+N(x.c),15));
+  T.push('Ask "<product> b2c" for one product, e.g. "Super Masala b2c Mumbai".');
+  return T.join('\n'); }
+
+// what the question is about, so the answer shows only that
+function intentOf(q){
+  if(/\b(b2c|d2c|b2b|btb|section|ecom|e com)\b/.test(q)) return 'sec';
+  if(/\b(detail|details|full|everything|all info)\b/.test(q)) return 'full';
+  if(/expir|shelf|liquidat|near/.test(q)) return 'exp';
+  if(/\b(transit|intransit|sit|pending|on the way|coming)\b/.test(q)) return 'it';
+  if(/\b(doi|days|cover|coverage)\b/.test(q)) return 'doi';
+  if(/\b(drr|demand|sales|rate|run rate|selling|trend)\b/.test(q)) return 'drr';
+  if(/\b(soh|stock|inventory|units|qty|quantity|available|kitna|kitne)\b/.test(q)) return 'soh';
+  return null;
+}
+function focus(f,w,it,sku){
+  const nm='**'+(sku?sku.name+' ('+sku.code+')':f.name)+'**';
+  const src=sku||f; const n=src.net; const T=[];
+  const one=(b)=> it==='soh'? 'SOH **'+N(b[0])+'**'+(b[1]?' + in-transit '+N(b[1]):'')
+    : it==='doi'? 'DOI '+doiTag(b[4])+' (SOH '+N(b[0])+(b[1]?' + IT '+N(b[1]):'')+', DRR '+D1(b[2])+')'
+    : it==='drr'? 'DRR 28d **'+D1(b[2])+'**/day · 7d '+D1(b[3])+' '+trendTag(b)
+    : it==='it'? 'In-transit **'+N(b[1])+'**' : '';
+  const showWh=(b)=> it==='it' ? b[1]>0 : (b[0]||b[1]||b[2]);
+  if(it==='sec'){ const md=(/\b(b2c|d2c|ecom|e com)\b/.test(LASTQ)&&!/\b(b2b|btb)\b/.test(LASTQ))?'c':(/\b(b2b|btb)\b/.test(LASTQ)&&!/\b(b2c|d2c)\b/.test(LASTQ))?'b':'all'; return secCard(sku?sku.name+' ('+sku.code+')':f.name, sku?[sku.code]:f.skus.map(s=>s.code), w, md); }
+  if(it==='exp'){
+    T.push(nm+' – shelf life, '+scope(w));
+    const codes=sku?[sku.code]:f.skus.map(s=>s.code);
+    const sh=IDX.shelf.filter(r=>codes.includes(r.sku)&&(w==null||FACW[r.fac]===w)&&(r.b[0]+r.b[1]+r.b[2]>0));
+    const ne=(sku?sku.ne:f.ne)||0; T.push('Near-expiry (sellable, expired or <25% SL): **'+N(ne)+'** units');
+    if(sh.length){ T.push('All stock by warehouse:'); sh.forEach(r=>T.push('  – '+facName(r.fac)+(codes.length>1?' · '+r.sku:'')+': Expired '+N(r.b[0])+' · <25% '+N(r.b[1])+' · 25–50% '+N(r.b[2]))); }
+    else T.push('No stock under 50% shelf life.');
+    return T.join('\n'); }
+  T.push(nm+' – '+({soh:'stock',doi:'days of cover',drr:'demand',it:'in transit'})[it]);
+  if(w==null){ T.push('Network: '+one(n)); WH.forEach((x,i)=>{ const b=src.wh[i]; if(showWh(b)) T.push('• '+x+': '+one(b)); }); }
+  else T.push(WH[w]+': '+one(src.wh[w]));
+  if(!sku && it==='soh' && f.skus.length>1){ T.push('By code:'); f.skus.forEach(s=>T.push('  – '+s.code+': '+N(blkOf(s,w)[0]))); }
+  return T.join('\n');
+}
+function compact(f,w){
+  const n=f.net, T=['**'+f.name+'**'+(f.nvar>1?'  ('+f.nvar+' MRP codes)':'')];
+  if(w==null){ T.push('Network: SOH **'+N(n[0])+'** · IT '+N(n[1])+' · DRR '+D1(n[2])+'/day · DOI '+doiTag(n[4]));
+    WH.forEach((x,i)=>{ const b=f.wh[i]; if(b[0]||b[1]||b[2]) T.push('• '+x+': SOH '+N(b[0])+(b[1]?' + IT '+N(b[1]):'')+' · DOI '+doiTag(b[4])); }); }
+  else { const b=f.wh[w]; T.push(WH[w]+': SOH **'+N(b[0])+'** · IT '+N(b[1])+' · DRR '+D1(b[2])+'/day · DOI '+doiTag(b[4])); }
+  T.push('More: add "details", "expiry", "b2c", "demand" or "in transit" to the question.');
+  return T.join('\n');
+}
+function list(items, fmt, max=15){ return items.slice(0,max).map((x,i)=>(i+1)+'. '+fmt(x)).join('\n') + (items.length>max?'\n…and '+(items.length-max)+' more':''); }
+function scope(w){ return w==null?'network':WH[w]; }
+
+function aSummary(w){
+  const f=IDX.fams; let S0=0,I0=0,Dd=0,V=0; f.forEach(x=>{const b=blkOf(x,w); S0+=b[0];I0+=b[1];Dd+=b[2];});
+  IDX.skus.forEach(s=>{ V+= (w==null?s.net[0]:s.wh[w][0])*(s.cogs||0); });
+  const short=f.filter(x=>{const b=blkOf(x,w); return b[2]>=MINDRR && b[4]!=null && b[4]<LOWDOI;});
+  const out=f.filter(x=>{const b=blkOf(x,w); return b[2]>=MINDRR && b[0]+b[1]===0;});
+  const T=['**Inventory summary – '+scope(w)+'** ('+fmtDate(S.asOf)+')',
+    'SOH '+N(S0)+' units · In-transit '+N(I0),'DRR '+N(Dd)+'/day · DOI '+doiTag(Dd?(S0+I0)/Dd:null),
+    'Products under '+LOWDOI+' days: **'+short.length+'** (zero stock: '+out.length+')'];
+  if(w==null){ T.push('By warehouse:'); WH.forEach((nm,i)=>{ let s=0,d=0,it=0; f.forEach(x=>{s+=x.wh[i][0];it+=x.wh[i][1];d+=x.wh[i][2];}); T.push('• '+nm+': SOH '+N(s)+' · DOI '+doiTag(d?(s+it)/d:null)); }); }
+  const up=f.filter(x=>{const b=blkOf(x,w),c=chg(b);return b[2]>=MINDRR&&c!=null&&c>=TREND;}).length, dn=f.filter(x=>{const b=blkOf(x,w),c=chg(b);return b[2]>=MINDRR&&c!=null&&c<=-TREND;}).length;
+  T.push('Demand 7d vs 28d: 🟢 '+up+' rising · 🔴 '+dn+' falling (±'+Math.round(TREND*100)+'%)');
+  const crit=(S.actions||[]).filter(a=>a[1]==='Critical').length; if(crit) T.push('Critical actions today: '+crit+' (ask "critical actions")');
+  return T.join('\n');
+}
+function aLow(w,th){ const it=IDX.fams.filter(x=>{const b=blkOf(x,w);return b[2]>=MINDRR && b[4]!=null && b[4]<th;}).sort((a,b)=>blkOf(a,w)[4]-blkOf(b,w)[4]);
+  if(!it.length) return 'No product is under '+th+' days of cover in '+scope(w)+'. 👍';
+  return '**Under '+th+' days of cover – '+scope(w)+'** ('+it.length+')\n'+list(it,x=>{const b=blkOf(x,w);return x.name+' – DOI '+doiTag(b[4])+' (SOH '+N(b[0])+', DRR '+D1(b[2])+')';}); }
+function aOut(w){ const it=IDX.fams.filter(x=>{const b=blkOf(x,w);return b[2]>=MINDRR && b[0]+b[1]===0;}).sort((a,b)=>blkOf(b,w)[2]-blkOf(a,w)[2]);
+  if(!it.length) return 'No stock-outs (zero stock and in-transit) in '+scope(w)+'.';
+  return '**Stock-outs – '+scope(w)+'** ('+it.length+')\n'+list(it,x=>x.name+' – DRR '+D1(blkOf(x,w)[2])+'/day lost'); }
+function aExcess(w){ const it=IDX.fams.filter(x=>{const b=blkOf(x,w);return b[2]>0 && b[4]!=null && b[4]>EXC && b[0]>=1000;}).sort((a,b)=>blkOf(b,w)[4]-blkOf(a,w)[4]);
+  if(!it.length) return 'No product above '+EXC+' days of cover in '+scope(w)+'.';
+  return '**Excess (over '+EXC+' days) – '+scope(w)+'** ('+it.length+')\n'+list(it,x=>{const b=blkOf(x,w);return x.name+' – DOI '+D1(b[4])+' d (SOH '+N(b[0])+')';}); }
+function aExpiry(w,kind){
+  const rows=IDX.shelf.filter(r=>w==null||FACW[r.fac]===w);
+  const t={E:0,L:0,M:0,gE:0,gL:0,gM:0,v:0};
+  rows.forEach(r=>{t.E+=r.b[0];t.L+=r.b[1];t.M+=r.b[2];t.gE+=r.g[0];t.gL+=r.g[1];t.gM+=r.g[2];t.v+=(r.b[1]+r.b[2])*(r.cogs||0);});
+  const it=rows.filter(r=>r.g[1]+r.g[2]+(kind==='exp'?r.g[0]:0)>0).sort((a,b)=>(b.g[1]+b.g[2])-(a.g[1]+a.g[2]));
+  const T=['**Shelf life – '+scope(w)+'** (free + allocated)','All stock: Expired '+N(t.E)+' · <25% '+N(t.L)+' · 25–50% '+N(t.M)+'',
+    'Sellable (good) for liquidation: <25% **'+N(t.gL)+'** · 25–50% **'+N(t.gM)+'** · expired still in good stock '+N(t.gE)];
+  if(it.length){ T.push('Top lines (sellable):'); T.push(list(it,r=>r.name+' @ '+r.fac+' – <25% '+N(r.g[1])+(r.e25?' (exp '+fmtDate(r.e25)+')':'')+' · 25–50% '+N(r.g[2])+(r.drr?' · DRR '+D1(r.drr):' · no demand'),12)); }
+  return T.join('\n'); }
+function aValue(w){
+  const T=['**Inventory value at COGS** ('+fmtDate(S.asOf)+')'];
+  const whv=[0,1,2,3].map(i=>IDX.skus.reduce((a,s)=>a+(s.wh[i][0]||0)*(s.cogs||0),0)), whi=[0,1,2,3].map(i=>IDX.skus.reduce((a,s)=>a+(s.wh[i][1]||0)*(s.cogs||0),0));
+  if(w==null){ T.push('Sellable SOH: **'+L(whv.reduce((a,b)=>a+b,0))+'** · In-transit '+L(whi.reduce((a,b)=>a+b,0))); WH.forEach((nm,i)=>T.push('• '+nm+': '+L(whv[i])+(whi[i]?' (+ '+L(whi[i])+' IT)':''))); }
+  else T.push(WH[w]+': SOH '+L(whv[w])+' · In-transit '+L(whi[w]));
+  const fv=IDX.fams.map(f=>({f,v: w==null?(f.val||0):f.skus.reduce((a,s)=>a+(s.wh[w][0]||0)*(s.cogs||0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  T.push('Top products by value:'); T.push(list(fv,x=>x.f.name+' – '+L(x.v),8));
+  const miss=IDX.skus.filter(s=>!s.cogs && (s.net[0]||0)>0); if(miss.length) T.push('No COGS for: '+miss.map(s=>s.code).join(', ')+' (valued at 0)');
+  return T.join('\n'); }
+function aTrend(w,dir){
+  const it=IDX.fams.filter(x=>{const b=blkOf(x,w),c=chg(b); return b[2]>=MINDRR && c!=null && (dir>0?c>=TREND:c<=-TREND);}).sort((a,b)=>dir>0?chg(blkOf(b,w))-chg(blkOf(a,w)):chg(blkOf(a,w))-chg(blkOf(b,w)));
+  const lab=dir>0?'rising':'falling';
+  if(!it.length) return 'No product with demand '+lab+' more than '+Math.round(TREND*100)+'% (DRR 7d vs 28d) in '+scope(w)+'.';
+  return '**Demand '+lab+' – '+scope(w)+'** (DRR 7d vs 28d, ±'+Math.round(TREND*100)+'%) ('+it.length+')\n'+list(it,x=>{const b=blkOf(x,w);return x.name+' – '+D1(b[3])+' vs '+D1(b[2])+'/day '+trendTag(b)+' · DOI '+D1(b[4]);},15); }
+function aTransit(w){ const it=IDX.fams.filter(x=>blkOf(x,w)[1]>0).sort((a,b)=>blkOf(b,w)[1]-blkOf(a,w)[1]);
+  if(!it.length) return 'Nothing pending in transit for '+scope(w)+'.';
+  return '**In transit – '+scope(w)+'** ('+N(it.reduce((a,x)=>a+blkOf(x,w)[1],0))+' units)\n'+list(it,x=>x.name+' – '+N(blkOf(x,w)[1])+(w==null?' ('+WH.filter((_,i)=>x.wh[i][1]>0).join(', ')+')':'')); }
+function aActions(q,w){
+  if(S.hasActions===false) return 'Today\'s Daily Inventory View ('+fmtDate(S.asOf)+') has no Action Items tab, so I can\'t list actions. Try "under 15 days", "stock-outs", "demand rising" or "excess" instead.';
+  let fn=null; if(/supply|production|po\b|purchase/.test(q)) fn='Supply planning'; else if(/transfer|distribut|move|rebalanc/.test(q)) fn='Distribution planning'; else if(/demand|forecast|trend/.test(q)) fn='Demand planning'; else if(/sales|liquidat|push|discount|idle/.test(q)) fn='Sales planning';
+  let pr=null; if(/critical|urgent/.test(q)) pr='Critical'; else if(/high/.test(q)) pr='High';
+  let a=(S.actions||[]).filter(x=>(!fn||x[0]===fn)&&(!pr||x[1]===pr)&&(w==null||x[4]==='Network'||x[4]===WH[w]));
+  if(!a.length) return 'No '+(pr?pr.toLowerCase()+' ':'')+(fn?fn.toLowerCase()+' ':'')+'actions for '+fmtDate(S.asOf)+'.';
+  const head='**'+[pr,fn||'Actions'].filter(Boolean).join(' – ')+'** · '+fmtDate(S.asOf)+' ('+a.length+')'+(w!=null?' · '+WH[w]+' + network':'');
+  return head+'\n'+list(a,x=>'['+x[1]+'] '+x[3]+(x[4]!=='Network'?' @ '+x[4]:'')+' – '+x[6]+(x[7]!=null?' · qty '+N(x[7]):''),15); }
+const HELP=['I answer from the latest Daily Inventory View ('+'{d}'+'). Try:',
+ '• "Super Masala stock" or "SMS in Mumbai"','• "DOI of Chocolate wafer"','• "Stock-outs in Kolkata"','• "Under 15 days" / "excess"','• "Demand rising" / "demand falling"','• "Near expiry" / "liquidation in Haryana"','• "B2C stock in Mumbai" / "Super Masala b2c"','• "In transit" / "summary"'].join('\n');
+
+let LASTQ='';
+function answerLocal(qRaw){
+  const q=norm(qRaw); LASTQ=q; const w=findWh(qRaw);
+  if(!q || /^(hi|hello|hey|help|menu|start|namaste)\b/.test(q)) return HELP.replace('{d}',fmtDate(S.asOf));
+  const up=/\b(rising|increas\w*|spik\w*|growing|surg\w*|trending up|demand up|sales up|picking up)\b/.test(q), down=/\b(falling|declin\w*|dropp?\w*|decreas\w*|slowing|demand down|sales down)\b/.test(q);
+  if((up||down) && contentTokens(qRaw).filter(t=>!/^(rising|increas|increasing|increased|spike|spiking|growing|surge|surging|trending|up|picking|falling|declining|decline|drop|dropping|dropped|decreasing|decrease|slowing|down)$/.test(t)).length===0) return aTrend(w,up?1:-1);
+  const wantsSec=/\b(b2c|d2c|b2b|btb|section|ecom|e com)\b/.test(q);
+  const m=matchFams((up||down)?qRaw.replace(/\b(trend\w*|rising|increas\w*|spik\w*|growing|falling|declin\w*|dropp?\w*|decreas\w*|demand|up|down)\b/gi,' '):qRaw);
+  const wantsShelf=/expir|shelf|liquidat|25|50/.test(q), wantsVal=/value|worth|cogs|lakh|rs\b|rupee|cost/.test(q);
+  if(m && m.fams.length){
+    const it=intentOf(q);
+    if(m.sku) return it==='full'||!it ? famCard(IDX.byF[m.sku.fam]||{name:m.sku.name,net:m.sku.net,wh:m.sku.wh,skus:[m.sku],nvar:1},w) : focus(IDX.byF[m.sku.fam],w,it,m.sku);
+    if(m.fams.length<=3) return m.fams.map(f=> it==='full' ? famCard(f,w) : it ? focus(f,w,it,null) : compact(f,w)).join('\n\n');
+    const met=(f)=>{ const b=blkOf(f,w); if(it==='sec'){ const rr=secRows(f.skus.map(x=>x.code),w); const c=rr.reduce((a,r)=>a+r.c,0), bb=rr.reduce((a,r)=>a+r.b,0); return /\b(b2b|btb)\b/.test(q)&&!/\b(b2c|d2c)\b/.test(q)?'B2B '+N(bb):'B2C '+N(c); }
+      if(it==='doi') return 'DOI '+doiTag(b[4]); if(it==='drr') return 'DRR '+D1(b[2])+'/day · 7d '+D1(b[3])+' '+trendTag(b); if(it==='it') return 'in-transit '+N(b[1]); if(it==='exp') return 'near-expiry '+N(f.ne||0);
+      if(it==='soh') return 'SOH '+N(b[0]); return 'SOH '+N(b[0])+' · DOI '+doiTag(b[4]); };
+    return '**'+m.fams.length+' products match** – '+scope(w)+'\n'+list(m.fams,f=>f.name+' – '+met(f),20)+'\nName one product for more detail.';
+  }
+  if(wantsSec) return aSection(w);
+  if(/stock[ -]?outs?|out of stock|\boos\b|zero stock|nil stock/.test(q)) return aOut(w);
+  if(/action|todo|to do|plan|transfer|move stock|rebalanc/.test(q)) return aActions(q,w);
+  if(/expir|shelf|liquidat|near/.test(q)) return aExpiry(w,/expired/.test(q)?'exp':'');
+  if(wantsVal) return 'Stock value isn\'t shared on this page. Ask about units, days of cover, demand or expiry instead.';
+  if(/transit|\bsit\b|pending|on the way|coming/.test(q)) return aTransit(w);
+  if(/excess|over ?stock|too much|high doi|slow/.test(q)) return aExcess(w);
+  const th=(q.match(/(?:under|below|less than|<)\s*(\d{1,3})/)||[])[1];
+  if(th) return aLow(w,+th);
+  if(/low|short|critical|urgent|risk|running out|cover/.test(q)) return aLow(w,LOWDOI);
+  if(/summary|overview|total|overall|status|today|kaisa|position/.test(q) || (w!=null && contentTokens(qRaw).length===0)) return aSummary(w);
+  return null;
+}
+
+// ---- Claude fallback with tools
+const getSampler=()=>Promise.resolve(null);
+const TOOLS=[
+ {name:'find_products',description:'Search products by name or SKU code (e.g. "super masala", "chocolate wafer 1kg"). Returns matching product families with network and per-warehouse SOH, in-transit, DRR 28d, DRR 7d, DOI, and near-expiry units.',
+  inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},
+  execute:(i)=>{ const m=matchFams(String(i.query||'')); if(!m) return 'No product matched.'; return m.fams.slice(0,8).map(f=>famCard(f,null)).join('\n\n'); }},
+ {name:'get_report',description:'Returns a ready report. kind: summary | low_cover | stockouts | excess | trend_up | trend_down | shelf_life | in_transit | actions. warehouse optional: Bangalore, Haryana, Mumbai, Kolkata. For actions you may pass filter words like "critical supply" in extra.',
+  inputSchema:{type:'object',properties:{kind:{type:'string'},warehouse:{type:'string'},extra:{type:'string'}},required:['kind']},
+  execute:(i)=>{ const w=i.warehouse?findWh(String(i.warehouse)):null; const k=String(i.kind);
+    if(k==='summary') return aSummary(w); if(k==='low_cover') return aLow(w,LOWDOI); if(k==='stockouts') return aOut(w); if(k==='excess') return aExcess(w);
+    if(k==='trend_up') return aTrend(w,1); if(k==='trend_down') return aTrend(w,-1);
+    if(k==='shelf_life') return aExpiry(w,''); if(k==='in_transit') return aTransit(w); if(k==='actions') return aActions(norm(String(i.extra||'')),w);
+    throw new Error('Unknown kind'); }}
+];
+async function askClaude(q, bubble){
+  const sample=await getSampler(); if(!sample) return null;
+  const prompt='You are SuperYou\'s inventory assistant on a WhatsApp-style chat used by the supply chain, sales and warehouse teams. Data date: '+S.asOf+'. DRR basis: '+(S.basis||'Ordered')+'. Warehouses: Bangalore, Haryana, Mumbai, Kolkata. Definitions: SOH = sellable free stock with >50% shelf life; DOI = (SOH + in-transit) / DRR 28d; DRR = daily demand (B2B + normal D2C); demand trend = DRR 7d vs DRR 28d, ±20% counts as rising/falling. Use ONLY the tools for numbers; never guess. Reply briefly (under 120 words), plain text, Indian number format, bold key figures with **double asterisks**. If the question is not about inventory, say what you can help with.\n\nQuestion: '+q;
+  const r=await sample(prompt,{tools:TOOLS,modelTier:'quick',cache:false,onText:({text})=>{ bubble.querySelector('.tx').innerHTML=fmt(text); scrollEnd(); }});
+  return r && r.text;
+}
+
+// ---- UI
+const chat=$('chat');
+function fmt(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/🔴 ([^\s·()\n]+ d)/g,'<span class="red">🔴 $1</span>').replace(/🟠 ([^\s·()\n]+ d)/g,'<span class="amb">🟠 $1</span>'); }
+function time(){ return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+function scrollEnd(){ chat.scrollTop=chat.scrollHeight; }
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
+function addMsg(text, who, opts={}){
+  const m=document.createElement('div'); m.className='m '+who;
+  const tx=document.createElement('div'); tx.className='tx'; if(opts.typing){ tx.innerHTML='<span class="typing"><i></i><i></i><i></i></span>'; } else tx.innerHTML=fmt(text);
+  const meta=document.createElement('div'); meta.className='meta';
+  if(who==='bot' && !opts.typing && !opts.noShare) addShare(meta,()=>tx.textContent);
+  const tm=document.createElement('span'); tm.textContent=time(); meta.appendChild(tm);
+  m.appendChild(tx); m.appendChild(meta); chat.appendChild(m); scrollEnd(); return m;
+}
+function addShare(meta,getText){
+  const c=document.createElement('button'); c.className='act'; c.textContent='Copy';
+  c.onclick=async()=>{ try{ await navigator.clipboard.writeText(getText()); toast('Copied'); }catch(e){ toast('Copy not allowed here – select and copy'); } };
+  const a=document.createElement('a'); a.className='act'; a.textContent='WhatsApp'; a.target='_blank'; a.rel='noopener';
+  a.addEventListener('pointerdown',()=>{ a.href='https://wa.me/?text='+encodeURIComponent(getText()+'\n— SuperYou Inventory, '+fmtDate(S.asOf)); });
+  a.href='https://wa.me/';
+  meta.appendChild(c); meta.appendChild(a);
+}
+async function ask(q){
+  q=q.trim(); if(!q) return; addMsg(q,'me');
+  let ans=null; try{ ans=answerLocal(q); }catch(e){ ans=null; }
+  if(ans){ addMsg(ans,'bot'); return; }
+  const b=addMsg('','bot',{typing:true});
+  let txt=null; try{ txt=await askClaude(q,b); }catch(e){ txt=null; }
+  b.remove();
+  addMsg(txt || 'I couldn\'t match that to a product or report.\n\n'+HELP.replace('{d}',fmtDate(S.asOf)),'bot');
+}
+const CHIPS=['Summary','Stock-outs','Under 15 days','Demand rising','Demand falling','B2C section','Near expiry','Excess','In transit','Super Masala','Chocolate wafer'];
+function renderChips(){ const c=$('chips'); c.textContent=''; CHIPS.forEach(t=>{ const b=document.createElement('button'); b.className='chip'; b.setAttribute('role','listitem'); b.textContent=t; b.onclick=()=>ask(t); c.appendChild(b); }); }
+function setSub(){ $('sub').textContent='Data as of '+fmtDate(S.asOf)+' · DRR basis '+(S.basis||'Ordered')+' · tap ⓘ'; }
+function welcome(){
+  const d=document.createElement('div'); d.className='day'; d.textContent='Today'; chat.appendChild(d);
+  addMsg('Hi! Ask me anything about SuperYou inventory – stock, days of cover, in-transit, shelf life or demand trend, by product or warehouse.\n\n'+HELP.replace('{d}',fmtDate(S.asOf)),'bot',{noShare:true});
+}
+function infoBody(){
+  const b=$('infoBody'); b.textContent='';
+  const p=(t)=>{ const e=document.createElement('p'); e.textContent=t; b.appendChild(e); };
+  p('Data as of '+fmtDate(S.asOf)+' – source: '+source+'.');
+  p('Numbers come from the Daily Inventory View: SOH = sellable free stock with more than 50% shelf life at BLR_HOSKOTE, HAR_TAJNAGAR, MUM_SHREE_VASU and KOL_DHULOGORI; DOI = (SOH + in-transit) ÷ 28-day DRR (B2B '+(S.basis||'Ordered')+' + normal D2C).');
+  p('Demand trend compares DRR 7d with DRR 28d: 🟢 up '+Math.round(TREND*100)+'% or more · 🔴 down '+Math.round(TREND*100)+'% or more · 🟡 in between.');
+  p('🔴 under '+CRIT+' days · 🟠 under '+LOWDOI+' · 🟢 healthy · 🔵 over '+EXC+'. Data is refreshed once a day by the inventory team.');
+}
+// events
+const msg=$('msg');
+$('send').onclick=()=>{ const v=msg.value; msg.value=''; msg.style.height=''; ask(v); };
+msg.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); $('send').click(); } });
+msg.addEventListener('input',()=>{ msg.style.height='auto'; msg.style.height=Math.min(120,msg.scrollHeight)+'px'; });
+$('infoBtn').onclick=()=>{ infoBody(); $('info').showModal(); };
+$('infoClose').onclick=()=>$('info').close();
+$('clr').onclick=()=>{ chat.textContent=''; welcome(); $('info').close(); };
+// admin upload
+let parsed=null;
+$('admBtn').onclick=()=>{ parsed=null; $('pub').disabled=true; $('upStatus').textContent=''; $('file').value=''; $('adm').showModal(); };
+$('admClose').onclick=()=>$('adm').close();
+function loadXLSX(){ return new Promise((res,rej)=>{ if(window.XLSX) return res(window.XLSX); const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=()=>res(window.XLSX); s.onerror=()=>rej(new Error('Could not load the Excel reader')); document.head.appendChild(s); }); }
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return; const st=$('upStatus'); st.textContent='Reading '+f.name+' ('+Math.round(f.size/1048576)+' MB)… this can take a minute.';
+  try{ const X=await loadXLSX(); const buf=new Uint8Array(await f.arrayBuffer()); parsed=parseWorkbook(X,buf,Object.assign({},SAVED_COGS,Object.fromEntries((S.skus||[]).filter(x=>x[4]).map(x=>[x[0],x[4]]))));
+    const soh=parsed.skus.reduce((a,x)=>a+x[5][0],0);
+    st.textContent='Read OK – data date '+fmtDate(parsed.asOf)+'\n'+parsed.skus.length+' SKUs · '+parsed.fams.length+' families · '+parsed.shelf.length+' shelf-life rows'+(parsed.hasActions?' · '+parsed.actions.length+' actions':'')+(parsed.cogsSrc==='saved'?' · value uses saved Oct-26 COGS':'')+'\nNetwork SOH '+N(soh)+(soh===0?'\n⚠ SOH is 0 – the file may not have been calculated. Open it in Excel, save, and upload again.':'');
+    $('pub').disabled = soh===0;
+  }catch(err){ st.textContent='Could not read the file: '+(err&&err.message||err); }
+});
+$('pub').onclick=async()=>{
+  const st=$('upStatus'); st.textContent='Publishing…';
+  try{ const db=await window.claude.use('db'); if(!db) throw new Error('Data store not available');
+    const json=JSON.stringify(parsed); if(json.length>240000) throw new Error('Data too large ('+Math.round(json.length/1024)+' KB)');
+    await db.doc('snapshot/current').set({asOf:parsed.asOf,uploadedAt:new Date().toISOString(),json});
+    applySnap(parsed,'uploaded '+new Date().toLocaleString('en-IN')); $('adm').close(); addMsg('✅ Data updated to '+fmtDate(S.asOf)+' for everyone.','bot',{noShare:true});
+  }catch(err){ st.textContent='Publish failed: '+(err&&err.message||err); }
+};
+function applySnap(s,src){ S=s; source=src; build(); setSub(); }
+// boot
+build(); setSub(); renderChips(); welcome();
+
+}
+
+</script>
+<script>
+(function(){
+'use strict';
+const KEY='sy_inv_code';
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function decrypt(enc, code){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(enc.salt),iterations:enc.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},key,b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const $=id=>document.getElementById(id);
+const store={get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},set(v){try{localStorage.setItem(KEY,v);}catch(e){}},del(){try{localStorage.removeItem(KEY);}catch(e){}}};
+let started=false;
+async function tryOpen(code, silent){
+  const enc=window.SY_INV;
+  if(!enc){ $('lockErr').textContent='Data file missing – ask the inventory team.'; return false; }
+  if(!(window.crypto&&crypto.subtle)){ $('lockErr').textContent='Open this page over https (secure link).'; return false; }
+  try{ const data=await decrypt(enc,code);
+    if($('remember').checked) store.set(code); else store.del();
+    $('lock').hidden=true; if(!started){ started=true; startApp(data); } return true;
+  }catch(e){ if(!silent){ $('lockErr').textContent='Wrong code, or the code was changed. Try again.'; $('code').select(); } else store.del(); return false; }
+}
+if(window.SY_INV && window.SY_INV.asOf){ const d=new Date(window.SY_INV.asOf+'T00:00:00'); $('lockSub').textContent='Data as of '+d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' · enter the team code'; }
+$('lockForm').addEventListener('submit',e=>{ e.preventDefault(); $('lockErr').textContent=''; $('unlock').disabled=true; tryOpen($('code').value.trim(),false).finally(()=>{$('unlock').disabled=false;}); });
+$('lockBtn').addEventListener('click',()=>{ store.del(); location.reload(); });
+const saved=store.get(); if(saved){ tryOpen(saved,true); } else { $('code').focus(); }
+})();
+</script>
+</body>
+</html>
